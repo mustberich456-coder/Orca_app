@@ -1,0 +1,58 @@
+# ORCA Project .gitignore
+
+# Flutter/Dart
+frontend/.dart_tool/
+frontend/.build/
+frontend/ios/.symlinks
+frontend/ios/Flutter/App.framework
+frontend/ios/Flutter/Flutter.podspec
+frontend/ios/Runner/GeneratedPluginRegistrant.dart
+frontend/android/app/src/main/java/org/example/orca_frontend/GeneratedPluginRegistrant.java
+
+# Build outputs
+frontend/build/
+frontend/.flutter-plugins
+frontend/.flutter-plugins-dependencies
+frontend/android/app/release/
+frontend/android/app/debug/
+
+# PC Agent build outputs
+pc-agent/artifacts/
+pc-agent/bin/
+pc-agent/obj/
+pc-agent/src/OrcaPcAgent/bin/
+pc-agent/src/OrcaPcAgent/obj/
+
+# Backend
+backend/node_modules/
+backend/.env
+
+# Environment and secrets
+.env
+.env.*
+*.pem
+secrets/
+*.key
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Dart
+frontend/pubspec.lock
+
+# Misc
+*.zip
+.flutter-plugins
+.flutter-plugins-dependencies

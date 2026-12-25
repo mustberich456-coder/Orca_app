@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$app = Join-Path $root "src/OrcaPcAgent"
+$app = Join-Path $root "pc-agent/src/OrcaPcAgent"
 $key = $env:ORCA_LEASE_PUBLIC_KEY_SPKI_BASE64
 if ([string]::IsNullOrWhiteSpace($key)) { throw "Set ORCA_LEASE_PUBLIC_KEY_SPKI_BASE64 before building." }
 $keySource = "namespace OrcaPcAgent;`ninternal static class LeasePublicKey { public const string SpkiBase64 = `"$key`"; }`n"

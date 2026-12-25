@@ -1,0 +1,47 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="OrcaPcAgent.MainWindow"
+        Width="920" Height="680" MinWidth="680" MinHeight="520"
+        Title="ORCA PC Financing" Background="#090909" Foreground="White"
+        WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="34">
+    <StackPanel Grid.Row="0" Spacing="7">
+      <TextBlock Text="ORCA" FontSize="15" FontWeight="Bold" Foreground="#E53935" />
+      <TextBlock Text="PC FINANCING &amp; DEVICE ACCESS" FontSize="22" FontWeight="Bold" />
+      <TextBlock x:Name="PcIdText" Text="Kifaa hakijasajiliwa" FontSize="13" Foreground="#9A9A9A" />
+    </StackPanel>
+
+    <Grid Grid.Row="1" Margin="0,26,0,20">
+      <StackPanel x:Name="RegistrationPanel" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560" Spacing="15" IsVisible="True">
+        <TextBlock Text="KARIBU ORCA" FontSize="31" FontWeight="Bold" HorizontalAlignment="Center" />
+        <TextBlock Text="Sajili kompyuta yako kwa kutumia namba ya simu iliyosajiliwa au Activation/Control Number uliyopewa na admin." FontSize="16" TextWrapping="Wrap" TextAlignment="Center" Foreground="#BDBDBD" />
+        <TextBox x:Name="IdentifierInput" Watermark="Phone Number au Control Number" MinHeight="48" FontSize="17" />
+        <Button x:Name="EnrollButton" Content="SAJILI NA ANZA DEMO" MinHeight="48" HorizontalAlignment="Stretch" Click="OnEnrollClicked" />
+        <TextBlock x:Name="RegistrationMessage" Text="Demo ni dakika 10 na inatumika mara moja kwa kila PC." FontSize="13" Foreground="#9A9A9A" TextWrapping="Wrap" TextAlignment="Center" />
+      </StackPanel>
+
+      <StackPanel x:Name="DashboardPanel" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="650" Spacing="14" IsVisible="False">
+        <TextBlock x:Name="HeadingText" Text="ORCA — Inathibitisha kifaa" FontSize="30" FontWeight="Bold" TextAlignment="Center" HorizontalAlignment="Center" />
+        <TextBlock x:Name="MessageText" Text="Tafadhali subiri." FontSize="17" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+        <TextBlock x:Name="RemainingText" Text="" FontSize="29" FontWeight="Bold" Foreground="#25C406" HorizontalAlignment="Center" />
+        <TextBlock x:Name="DailyAmountText" Text="" FontSize="16" Foreground="#D0D0D0" HorizontalAlignment="Center" />
+        <Border Background="#171717" BorderBrush="#303030" BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,8,0,0">
+          <StackPanel Spacing="10">
+            <TextBlock Text="LIPIA SIKU MOJA" FontSize="14" FontWeight="Bold" Foreground="#E53935" />
+            <TextBlock Text="Weka namba ya simu. ClickPesa itatuma ombi la malipo kwenye simu hiyo; thibitisha kwa PIN yako ya mobile money." FontSize="13" TextWrapping="Wrap" Foreground="#BDBDBD" />
+            <TextBox x:Name="PaymentPhoneInput" Watermark="255712345678" MinHeight="44" FontSize="16" />
+            <Button x:Name="PayButton" Content="TUMA OMBI LA MALIPO" MinHeight="46" Click="OnPayClicked" />
+            <Button Content="FUNGUA MIPANGILIO YA WI-FI" MinHeight="42" Click="OnWifiClicked" />
+            <TextBlock x:Name="PaymentMessage" Text="Malipo yatafungua PC baada ya kuthibitishwa na ORCA server." FontSize="12" Foreground="#9A9A9A" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <TextBlock x:Name="ConnectionText" Text="" FontSize="12" Foreground="#9A9A9A" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Grid.Row="2" Spacing="5">
+      <TextBlock Text="ORCA haikubali screenshot au SMS kama uthibitisho wa malipo. Uthibitisho hutoka ORCA server/ClickPesa pekee." FontSize="11" Foreground="#858585" TextWrapping="Wrap" HorizontalAlignment="Center" />
+      <TextBlock Text="Kwa recovery au msaada, wasiliana na ORCA administrator. Usifute device registration ili kujaribu kupata demo nyingine." FontSize="11" Foreground="#858585" HorizontalAlignment="Center" />
+    </StackPanel>
+  </Grid>
+</Window>

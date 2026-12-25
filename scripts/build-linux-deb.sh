@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT/src/OrcaPcAgent"
+APP="$ROOT/pc-agent/src/OrcaPcAgent"
 VERSION="2.0.0"
 ARCH="amd64"
 : "${ORCA_LEASE_PUBLIC_KEY_SPKI_BASE64:?Set ORCA_LEASE_PUBLIC_KEY_SPKI_BASE64 before building}"
