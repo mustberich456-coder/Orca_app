@@ -3,7 +3,7 @@
 /// Small stat card used on admin screens.
 library orca_frontend.shared.widgets.admin_mini_stat;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/constants/app_constants.dart';
 import 'package:orca_frontend/shared/widgets/orca_card.dart';
 

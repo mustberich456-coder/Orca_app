@@ -3,7 +3,7 @@
 /// Top bar for admin screens with logo, title, and action buttons.
 library orca_frontend.shared.widgets.admin_top_bar;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/constants/app_constants.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
 import 'package:orca_frontend/shared/widgets/orca_logo.dart';

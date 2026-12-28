@@ -1,45 +1,32 @@
-# ORCA Project .gitignore
-
-# Flutter/Dart
-frontend/.dart_tool/
-frontend/.build/
-frontend/ios/.symlinks
-frontend/ios/Flutter/App.framework
-frontend/ios/Flutter/Flutter.podspec
-frontend/ios/Runner/GeneratedPluginRegistrant.dart
-frontend/android/app/src/main/java/org/example/orca_frontend/GeneratedPluginRegistrant.java
-
-# Build outputs
-frontend/build/
-frontend/.flutter-plugins
-frontend/.flutter-plugins-dependencies
-frontend/android/app/release/
-frontend/android/app/debug/
-
-# PC Agent build outputs
-pc-agent/artifacts/
-pc-agent/bin/
-pc-agent/obj/
-pc-agent/src/OrcaPcAgent/bin/
-pc-agent/src/OrcaPcAgent/obj/
-
-# Backend
-backend/node_modules/
-backend/.env
-
 # Environment and secrets
 .env
 .env.*
+!.env.example
 *.pem
-secrets/
 *.key
+secrets/
+credentials/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+
+# Flutter and Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+
+# Build outputs
+build/
+dist/
+coverage/
 
 # IDE
 .idea/
 .vscode/
 *.iml
-*.ipr
-*.iws
 
 # OS
 .DS_Store
@@ -47,12 +34,39 @@ Thumbs.db
 
 # Logs
 *.log
-npm-debug.log*
 
-# Dart
-frontend/pubspec.lock
+# Backups
+*.bak
+*.old
 
-# Misc
-*.zip
-.flutter-plugins
-.flutter-plugins-dependencies
+# Android
+android/.gradle/
+android/local.properties
+
+# Sensitive database files
+*.sqlite
+*.sqlite3
+*.db
+
+# Flutter generated files
+**/.dart_tool/
+**/build/
+**/Flutter/ephemeral/
+**/Flutter/Generated.xcconfig
+**/Flutter/flutter_export_environment.sh
+**/flutter/ephemeral/
+
+# Generated platform files
+**/.plugin_symlinks/
+
+# Project backups
+android_backup/
+linux_backup_*/
+
+# Local configuration
+**/local.properties
+
+# Backup files
+*.backup
+*.bak
+*.old

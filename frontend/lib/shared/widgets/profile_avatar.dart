@@ -3,7 +3,7 @@
 /// Circular avatar with network image support and initials fallback.
 library orca_frontend.shared.widgets.profile_avatar;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/constants/app_constants.dart';
 
 /// Profile avatar with fallback initials.
@@ -23,7 +23,7 @@ class ProfileAvatar extends StatelessWidget {
     Widget fallback() => Center(
           child: Text(
             initial,
-            style: const TextStyle(
+            style: TextStyle(
               color: orcaBlack,
               fontSize: 32,
               fontWeight: FontWeight.bold,

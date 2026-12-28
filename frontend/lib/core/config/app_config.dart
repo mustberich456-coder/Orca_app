@@ -12,10 +12,10 @@ library orca_frontend.core.config;
 /// Configure at build time:
 ///   flutter build --dart-define=API_URL=https://api.yourdomain.com/api
 ///
-/// Falls back to localhost for local development.
+/// Falls back to the Android emulator's host bridge for local development.
 const String apiBase = String.fromEnvironment(
   'API_URL',
-  defaultValue: 'http://localhost:8080/api',
+  defaultValue: 'http://127.0.0.1:3100/api',
 );
 
 /// Whether the app is running in production (non-localhost API).

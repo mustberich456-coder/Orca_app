@@ -4,7 +4,6 @@ library orca_frontend.features.dashboard.controllers.dashboard_controller;
 import 'package:flutter/foundation.dart';
 import 'package:orca_frontend/shared/models/shared_models.dart';
 import 'package:orca_frontend/shared/services/api_service.dart';
-import 'package:orca_frontend/shared/services/session_service.dart';
 
 /// Controller for dashboard screens (customer home and admin overview).
 class DashboardController extends ChangeNotifier {
@@ -27,9 +26,11 @@ class DashboardController extends ChangeNotifier {
   double get totalBalance {
     return _loans.fold<double>(
       0,
-      (sum, item) => sum + (item['balance_amount'] != null
-          ? double.tryParse(item['balance_amount'].toString()) ?? 0
-          : 0),
+      (sum, item) =>
+          sum +
+          (item['balance_amount'] != null
+              ? double.tryParse(item['balance_amount'].toString()) ?? 0
+              : 0),
     );
   }
 

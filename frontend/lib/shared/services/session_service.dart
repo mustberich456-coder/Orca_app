@@ -7,7 +7,6 @@ library orca_frontend.shared.services.session_service;
 import 'dart:convert';
 import 'package:orca_frontend/core/storage/shared_prefs.dart';
 import 'package:orca_frontend/core/utils/helpers.dart';
-import 'package:orca_frontend/shared/models/shared_models.dart';
 
 /// Current authentication session.
 class Session {
@@ -51,7 +50,8 @@ class SessionService {
   }
 
   /// Saves the session to memory and persistent storage.
-  Future<void> saveSession(String newToken, Map<String, dynamic> newUser) async {
+  Future<void> saveSession(
+      String newToken, Map<String, dynamic> newUser) async {
     final prefs = StorageService.instance;
     await prefs.setToken(newToken);
     await prefs.setUserJson(jsonEncode(newUser));

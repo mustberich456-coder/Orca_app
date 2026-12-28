@@ -1,23 +1,25 @@
 /// ORCA Financing - Admin Overview Screen
 library orca_frontend.features.dashboard.screens.admin_overview;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/constants/app_constants.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
+import 'package:orca_frontend/core/localization/language_scope.dart';
 import 'package:orca_frontend/core/network/api_client.dart';
 import 'package:orca_frontend/core/utils/helpers.dart';
 import 'package:orca_frontend/features/dashboard/controllers/dashboard_controller.dart';
+import 'package:orca_frontend/features/search/screens/admin_search_results.dart';
 import 'package:orca_frontend/shared/services/api_service.dart';
 import 'package:orca_frontend/shared/services/session_service.dart';
 import 'package:orca_frontend/shared/widgets/admin_overview_charts.dart';
-import 'package:orca_frontend/shared/widgets/admin_search_bar.dart';
 import 'package:orca_frontend/shared/widgets/orca_card.dart';
-import 'package:orca_frontend/shared/widgets/section_title.dart';
-import 'package:orca_frontend/shared/widgets/status_pill.dart';
+import 'package:orca_frontend/shared/widgets/orca_logo.dart';
+import 'package:orca_frontend/shared/widgets/settings_panel.dart';
 
-/// Admin dashboard overview screen.
 class AdminOverview extends StatefulWidget {
-  const AdminOverview({super.key});
+  const AdminOverview({super.key, required this.onLogout});
+
+  final VoidCallback onLogout;
 
   @override
   State<AdminOverview> createState() => _AdminOverviewState();
@@ -49,158 +51,379 @@ class _AdminOverviewState extends State<AdminOverview> {
     });
   }
 
-  Widget statCard(
-    String title,
-    dynamic value,
-    IconData icon, {
-    bool currency = false,
-  }) {
-    return OrcaCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: orcaRed, size: 23),
-          const SizedBox(height: 10),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              currency ? money(value) : (value ?? 0).toString(),
-              style: const TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.bold,
+  @override
+  Widget build(BuildContext context) {
+    watchAppLanguage(context);
+    return Scaffold(
+      backgroundColor: orcaBlack,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          color: orcaRed,
+          backgroundColor: orcaCard,
+          child: CustomScrollView(
+            slivers: [
+              // ── Top bar ───────────────────────────────────────────────
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+                  child: Row(
+                    children: [
+                      // ORCA Logo
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: orcaCard,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: kDarkBorder, width: 0.8),
+                        ),
+                        padding: const EdgeInsets.all(6),
+                        child: const OrcaLogo(size: 28),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tr('Habari, Msimamizi', 'Hi, Admin'),
+                              style: TextStyle(
+                                color: orcaMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              tr('Dashibodi', 'Dashboard'),
+                              style: TextStyle(
+                                color: orcaText,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // More / Settings
+                      GestureDetector(
+                        onTap: () => showSettingsPanel(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: orcaCard,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: kDarkBorder, width: 0.8),
+                          ),
+                          child: Icon(Icons.tune_rounded,
+                              color: orcaMuted, size: 22),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Search
+                      GestureDetector(
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AdminSearchResults(query: ''),
+                          ),
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: orcaCard,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: kDarkBorder, width: 0.8),
+                          ),
+                          child: Icon(Icons.search_rounded,
+                              color: orcaMuted, size: 22),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: widget.onLogout,
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: orcaCard,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: kDarkBorder, width: 0.8),
+                          ),
+                          child: Icon(Icons.logout_rounded,
+                              color: orcaMuted, size: 22),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+              if (loading)
+                const SliverFillRemaining(
+                  child: Center(
+                    child: CircularProgressIndicator(color: orcaRed),
+                  ),
+                )
+              else ...[
+                // ── Hero confirmed-payments card ──────────────────────
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    child: OrcaGradientCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.verified_rounded,
+                                  color: Colors.white70, size: 16),
+                              const SizedBox(width: 6),
+                              Text(
+                                tr('MALIPO YALIYOTHIBITISHWA',
+                                    'CONFIRMED PAYMENTS'),
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                  letterSpacing: 1.2,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const Spacer(),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: const Text(
+                                  'LIVE',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            money(summary['confirmed_payments']),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 34,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            tr('Jumla ya malipo yaliyoingia',
+                                'Total collected payments'),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+                // ── 4-stat grid ───────────────────────────────────────
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  sliver: SliverGrid.count(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 14,
+                    childAspectRatio: 1.45,
+                    children: [
+                      _StatCard(
+                        icon: Icons.people_alt_rounded,
+                        label: tr('Watumiaji', 'Users'),
+                        value: (summary['users'] ?? 0).toString(),
+                        iconColor: const Color(0xFF7B8FFF),
+                        iconBg: const Color(0xFF7B8FFF),
+                      ),
+                      _StatCard(
+                        icon: Icons.computer_rounded,
+                        label: tr('Vifaa', 'Devices'),
+                        value: (summary['devices'] ?? 0).toString(),
+                        iconColor: const Color(0xFF4ECDC4),
+                        iconBg: const Color(0xFF4ECDC4),
+                      ),
+                      _StatCard(
+                        icon: Icons.account_balance_rounded,
+                        label: tr('Mikopo', 'Loans'),
+                        value: (summary['loans'] ?? 0).toString(),
+                        iconColor: const Color(0xFFFFB84C),
+                        iconBg: const Color(0xFFFFB84C),
+                      ),
+                      _StatCard(
+                        icon: Icons.money_off_csred_rounded,
+                        label: tr('Deni', 'Outstanding'),
+                        value: money(summary['outstanding']),
+                        iconColor: orcaRed,
+                        iconBg: orcaRed,
+                        smallValue: true,
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+                // ── Charts section ────────────────────────────────────
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr('Muhtasari', 'Overview'),
+                          style: TextStyle(
+                            color: orcaText,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        OrcaCard(
+                          color: orcaCard,
+                          child: AdminOverviewCharts(
+                            users: asNum(summary['users']),
+                            devices: asNum(summary['devices']),
+                            loans: asNum(summary['loans']),
+                            payments: asNum(summary['confirmed_payments']),
+                            outstanding: asNum(summary['outstanding']),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+                // ── Info card ─────────────────────────────────────────
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    child: OrcaCard(
+                      color: orcaCard,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: orcaRed.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(Icons.info_outline_rounded,
+                                color: orcaRed, size: 20),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              tr(
+                                'Tumia Sajili Kompyuta kuweka mteja, kifaa na '
+                                    'taarifa za mkopo.',
+                                'Use Register PC to add a customer, device and '
+                                    'loan details.',
+                              ),
+                              style: TextStyle(
+                                color: orcaMutedLight,
+                                height: 1.6,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              ],
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: orcaMuted,
-              fontSize: 12,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
+}
+
+// ─── Stat Card Widget ─────────────────────────────────────────────────────────
+
+class _StatCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color iconColor;
+  final Color iconBg;
+  final bool smallValue;
+
+  const _StatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.iconColor,
+    required this.iconBg,
+    this.smallValue = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            AdminSearchBar(
-                onSearch: (q) => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const AdminSearchResults(query: q)))),
-            const SizedBox(height: 18),
-            Text(
-              tr('Dashibodi', 'Dashboard'),
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-              ),
+    return OrcaStatCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: iconBg.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(12),
             ),
-            const SizedBox(height: 5),
-            Text(
-              tr('Karibu, Msimamizi', 'Welcome, Administrator'),
-              style: const TextStyle(color: orcaMuted),
-            ),
-            const SizedBox(height: 25),
-            if (loading)
-              const Center(child: CircularProgressIndicator())
-            else ...[
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.35,
-                children: [
-                  statCard(
-                    tr('Watumiaji wote', 'Total users'),
-                    summary['users'],
-                    Icons.people_outline,
+            child: Icon(icon, color: iconColor, size: 20),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    color: orcaText,
+                    fontSize: smallValue ? 16 : 22,
+                    fontWeight: FontWeight.w800,
                   ),
-                  statCard(
-                    tr('Vifaa vilivyosajiliwa', 'Registered devices'),
-                    summary['devices'],
-                    Icons.devices,
-                  ),
-                  statCard(
-                    tr('Jumla ya mikopo', 'Total loans'),
-                    summary['loans'],
-                    Icons.account_balance_outlined,
-                  ),
-                  statCard(
-                    tr('Deni lililosalia', 'Outstanding'),
-                    summary['outstanding'],
-                    Icons.money_off,
-                    currency: true,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              OrcaCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tr('MALIPO YALIYOTHIBITISHWA', 'CONFIRMED PAYMENTS'),
-                      style: TextStyle(
-                        color: orcaMuted,
-                        letterSpacing: 1,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      money(summary['confirmed_payments']),
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: orcaRed,
-                      ),
-                    ),
-                  ],
                 ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  color: orcaMuted,
+                  fontSize: 11,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
-            const SizedBox(height: 18),
-            AdminOverviewCharts(
-              users: asNum(summary['users']),
-              devices: asNum(summary['devices']),
-              loans: asNum(summary['loans']),
-              payments: asNum(summary['confirmed_payments']),
-              outstanding: asNum(summary['outstanding']),
-            ),
-            const SizedBox(height: 16),
-            const SizedBox(height: 25),
-            SectionTitle(tr('Taarifa muhimu', 'Quick information')),
-            const SizedBox(height: 12),
-            OrcaCard(
-              child: Text(
-                tr(
-                  'Tumia Sajili Kompyuta kuweka mteja, kifaa na taarifa za '
-                      'mkopo. Takwimu za dashibodi zinatoka kwenye ORCA API.',
-                  'Use Register PC to add a customer, device and loan details. '
-                      'Dashboard statistics are provided by the ORCA API.',
-                ),
-                style: TextStyle(color: orcaMuted, height: 1.6),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

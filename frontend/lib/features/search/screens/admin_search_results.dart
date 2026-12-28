@@ -1,11 +1,10 @@
 /// ORCA Financing - Admin Search Results Screen
 library orca_frontend.features.search.screens.admin_search_results;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
 import 'package:orca_frontend/core/network/api_client.dart';
 import 'package:orca_frontend/core/utils/helpers.dart';
-import 'package:orca_frontend/shared/models/shared_models.dart';
 import 'package:orca_frontend/shared/services/api_service.dart';
 import 'package:orca_frontend/shared/services/session_service.dart';
 import 'package:orca_frontend/shared/widgets/orca_card.dart';
@@ -69,24 +68,25 @@ class _AdminSearchResultsState extends State<AdminSearchResults> {
           : ListView(padding: const EdgeInsets.all(18), children: [
               SectionTitle('${tr('Users', 'Users')} (${us.length})'),
               ...us.map((v) => OrcaCard(
-                child: Text(
-                  v['full_name']?.toString() ?? tr('User', 'User'),
-                ),
-              )),
+                    child: Text(
+                      v['full_name']?.toString() ?? tr('User', 'User'),
+                    ),
+                  )),
               const SizedBox(height: 16),
               SectionTitle('${tr('Devices', 'Devices')} (${ds.length})'),
               ...ds.map((v) => OrcaCard(
-                child: Text(
-                  v['device_label']?.toString() ?? tr('Device', 'Device'),
-                ),
-              )),
+                    child: Text(
+                      v['device_label']?.toString() ?? tr('Device', 'Device'),
+                    ),
+                  )),
               const SizedBox(height: 16),
-              SectionTitle('${tr('Transactions', 'Transactions')} (${ts.length})'),
+              SectionTitle(
+                  '${tr('Transactions', 'Transactions')} (${ts.length})'),
               ...ts.map((v) => OrcaCard(
-                child: Text(
-                  '${money(v['amount'])} ${v['reference']?.toString() ?? ''}',
-                ),
-              )),
+                    child: Text(
+                      '${money(v['amount'])} ${v['reference']?.toString() ?? ''}',
+                    ),
+                  )),
             ]),
     );
   }

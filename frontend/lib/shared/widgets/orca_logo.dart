@@ -3,7 +3,7 @@
 /// Displays the ORCA logo with a fallback icon if the asset is missing.
 library orca_frontend.shared.widgets.orca_logo;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/config/app_config.dart';
 import 'package:orca_frontend/core/constants/app_constants.dart';
 

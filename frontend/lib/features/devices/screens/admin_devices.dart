@@ -1,9 +1,10 @@
 /// ORCA Financing - Admin Devices Screen
 library orca_frontend.features.devices.screens.admin_devices;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/constants/app_constants.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
+import 'package:orca_frontend/core/localization/language_scope.dart';
 import 'package:orca_frontend/core/network/api_client.dart';
 import 'package:orca_frontend/core/utils/helpers.dart';
 import 'package:orca_frontend/features/devices/controllers/devices_controller.dart';
@@ -13,13 +14,16 @@ import 'package:orca_frontend/shared/services/api_service.dart';
 import 'package:orca_frontend/shared/services/session_service.dart';
 import 'package:orca_frontend/shared/widgets/admin_search_bar.dart';
 import 'package:orca_frontend/shared/widgets/admin_mini_stat.dart';
+import 'package:orca_frontend/shared/widgets/admin_logout_button.dart';
 import 'package:orca_frontend/shared/widgets/orca_card.dart';
 import 'package:orca_frontend/shared/widgets/section_title.dart';
 import 'package:orca_frontend/shared/widgets/status_pill.dart';
 
 /// Admin devices management screen.
 class AdminDevicesPage extends StatefulWidget {
-  const AdminDevicesPage({super.key});
+  const AdminDevicesPage({super.key, this.onLogout});
+
+  final VoidCallback? onLogout;
 
   @override
   State<AdminDevicesPage> createState() => _AdminDevicesPageState();
@@ -95,6 +99,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppLanguage(context);
     final filtered = _controller.filtered;
     final active = _controller.activeCount;
 
@@ -108,13 +113,21 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
         child: ListView(
           padding: const EdgeInsets.all(18),
           children: [
-            AdminSearchBar(
-              onSearch: (query) => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AdminSearchResults(query: query),
+            Row(
+              children: [
+                Expanded(
+                  child: AdminSearchBar(
+                    onSearch: (query) => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AdminSearchResults(query: query),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                if (widget.onLogout != null)
+                  AdminLogoutButton(onPressed: widget.onLogout!),
+              ],
             ),
             const SizedBox(height: 18),
             SectionTitle(
@@ -152,7 +165,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
               },
               decoration: InputDecoration(
                 hintText: tr('Tafuta vifaa', 'Search devices'),
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search),
               ),
             ),
             const SizedBox(height: 12),
@@ -189,14 +202,14 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                               ),
                               Text(
                                 'ID: ${device.publicCode ?? device.pcId ?? '-'}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: orcaMuted,
                                   fontSize: 12,
                                 ),
                               ),
                               Text(
                                 '${tr('Mteja', 'Customer')}: ${device.customerPhone ?? '-'}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: orcaMuted,
                                   fontSize: 11,
                                 ),
@@ -220,8 +233,9 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                                     'Device ID is unavailable',
                                   )
                                 : tr('Futa kifaa', 'Delete device'),
-                            onPressed:
-                                id.isEmpty ? null : () => deleteDevice(device.toMap()),
+                            onPressed: id.isEmpty
+                                ? null
+                                : () => deleteDevice(device.toMap()),
                             icon: const Icon(
                               Icons.delete_outline,
                               color: Colors.redAccent,
@@ -258,7 +272,7 @@ Future<bool> _confirmAdminDelete(
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
               child: Text(tr('FUTA', 'DELETE'),
-                  style: TextStyle(color: Colors.redAccent)),
+                  style: const TextStyle(color: Colors.redAccent)),
             ),
           ],
         ),

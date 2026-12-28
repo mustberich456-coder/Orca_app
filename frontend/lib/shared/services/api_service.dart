@@ -4,8 +4,6 @@
 /// This is the single entry point for all backend communication.
 library orca_frontend.shared.services.api_service;
 
-import 'dart:convert';
-import 'package:orca_frontend/core/config/app_config.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
 import 'package:orca_frontend/core/network/api_client.dart';
 import 'package:orca_frontend/core/utils/helpers.dart';
@@ -85,9 +83,7 @@ class ApiService {
   /// Returns the customer's loans.
   Future<List<Loan>> getLoans() async {
     final response = await client.request('GET', '/loans');
-    return (response.data as List)
-        .map((e) => Loan.fromMap(toMap(e)))
-        .toList();
+    return (response.data as List).map((e) => Loan.fromMap(toMap(e))).toList();
   }
 
   /// Returns the customer's payment history.
@@ -112,6 +108,15 @@ class ApiService {
       },
     );
     return PaymentRequestResult.fromMap(response.data);
+  }
+
+  /// Verifies a payment's current status with the backend and Pesapal.
+  Future<PaymentStatusResult> getPaymentStatus(String reference) async {
+    final response = await client.request(
+      'GET',
+      '/payments/${Uri.encodeComponent(reference)}/status',
+    );
+    return PaymentStatusResult.fromMap(response.data);
   }
 
   // =========================================================================
@@ -194,7 +199,8 @@ class ApiService {
         tr('Kitambulisho cha mtumiaji kinahitajika.', 'A user ID is required.'),
       );
     }
-    await client.request('DELETE', '/admin/users/${Uri.encodeComponent(userId)}');
+    await client.request(
+        'DELETE', '/admin/users/${Uri.encodeComponent(userId)}');
   }
 
   /// Deletes a device.
@@ -204,7 +210,8 @@ class ApiService {
         tr('Kitambulisho cha kifaa kinahitajika.', 'A device ID is required.'),
       );
     }
-    await client.request('DELETE', '/admin/devices/${Uri.encodeComponent(deviceId)}');
+    await client.request(
+        'DELETE', '/admin/devices/${Uri.encodeComponent(deviceId)}');
   }
 
   /// Registers a PC and creates a loan for a customer.

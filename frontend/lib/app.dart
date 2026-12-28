@@ -1,7 +1,7 @@
 /// ORCA Financing - Main App Entry Point
 library orca_frontend.app.app;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
 import 'package:orca_frontend/core/localization/language_scope.dart';
 import 'package:orca_frontend/core/theme/app_theme.dart';
@@ -21,7 +21,6 @@ class OrcaApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         themeMode: themeMode,
         builder: (context, child) => AppLanguageScope(
-          language: appLanguage,
           child: child ?? const SizedBox.shrink(),
         ),
         theme: buildTheme(Brightness.light),

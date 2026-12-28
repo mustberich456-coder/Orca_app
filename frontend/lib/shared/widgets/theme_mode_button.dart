@@ -3,8 +3,7 @@
 /// Toggles between light and dark theme.
 library orca_frontend.shared.widgets.theme_mode_button;
 
-import 'package:flutter/material.dart';
-import 'package:orca_frontend/core/constants/app_constants.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
 import 'package:orca_frontend/core/theme/theme_notifier.dart';
 

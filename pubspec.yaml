@@ -1,0 +1,31 @@
+name: orca_mobile
+description: ORCA device financing companion app
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  shared_preferences: ^2.5.6
+  cupertino_icons: ^1.0.8
+  orca_frontend:
+    path: frontend
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+
+## flutter run --dart-define=API_URL=http://127.0.0.1:3100/api
+## ssh -N -L 3100:127.0.0.1:3100 root@67.205.179.122

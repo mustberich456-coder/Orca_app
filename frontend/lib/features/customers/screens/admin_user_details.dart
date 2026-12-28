@@ -1,16 +1,16 @@
 /// ORCA Financing - Admin User Details Screen
 library orca_frontend.features.customers.screens.admin_user_details;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/constants/app_constants.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
+import 'package:orca_frontend/core/localization/language_scope.dart';
 import 'package:orca_frontend/core/network/api_client.dart';
 import 'package:orca_frontend/core/utils/helpers.dart';
 import 'package:orca_frontend/shared/services/api_service.dart';
 import 'package:orca_frontend/shared/services/session_service.dart';
 import 'package:orca_frontend/shared/widgets/orca_card.dart';
 import 'package:orca_frontend/shared/widgets/section_title.dart';
-import 'package:orca_frontend/shared/widgets/status_pill.dart';
 
 /// Admin user details screen showing identity and linked devices.
 class AdminUserDetailsPage extends StatefulWidget {
@@ -39,8 +39,7 @@ class _AdminUserDetailsPageState extends State<AdminUserDetailsPage> {
     _loadLinkedDevices();
   }
 
-  final userId =
-      'placeholder'; // set in init
+  final userId = 'placeholder'; // set in init
 
   void _loadIdentity() {
     final uid = (widget.user['id'] ?? widget.user['user_id'] ?? '').toString();
@@ -67,6 +66,14 @@ class _AdminUserDetailsPageState extends State<AdminUserDetailsPage> {
       );
 
       if (!mounted) return;
+
+      if (result == null) {
+        setState(() {
+          identityDocument = null;
+          revealIdentity = false;
+        });
+        return;
+      }
 
       setState(() {
         identityDocument = {
@@ -142,7 +149,7 @@ class _AdminUserDetailsPageState extends State<AdminUserDetailsPage> {
             flex: 2,
             child: Text(
               label,
-              style: const TextStyle(color: orcaMuted),
+              style: TextStyle(color: orcaMuted),
             ),
           ),
           const SizedBox(width: 12),
@@ -161,6 +168,7 @@ class _AdminUserDetailsPageState extends State<AdminUserDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppLanguage(context);
     final fullName = (widget.user['full_name'] ??
             widget.user['username'] ??
             tr('Mtumiaji', 'User'))
@@ -251,8 +259,10 @@ class _AdminUserDetailsPageState extends State<AdminUserDetailsPage> {
                   onPressed: loadingIdentity
                       ? null
                       : () {
-                          final uid =
-                              (widget.user['id'] ?? widget.user['user_id'] ?? '').toString();
+                          final uid = (widget.user['id'] ??
+                                  widget.user['user_id'] ??
+                                  '')
+                              .toString();
                           _loadIdentityWithId(uid, reveal: !revealIdentity);
                         },
                   icon: Icon(
@@ -277,7 +287,8 @@ class _AdminUserDetailsPageState extends State<AdminUserDetailsPage> {
                   TextButton.icon(
                     onPressed: () {
                       final uid =
-                          (widget.user['id'] ?? widget.user['user_id'] ?? '').toString();
+                          (widget.user['id'] ?? widget.user['user_id'] ?? '')
+                              .toString();
                       _loadIdentityWithId(uid);
                     },
                     icon: const Icon(Icons.refresh),
@@ -309,8 +320,10 @@ class _AdminUserDetailsPageState extends State<AdminUserDetailsPage> {
                   _detailRow(
                     tr('Identity number', 'Identity number'),
                     (revealIdentity
-                                ? identityDocument!['identity_number']?.toString()
-                                : identityDocument!['identity_number_masked']?.toString())
+                                ? identityDocument!['identity_number']
+                                    ?.toString()
+                                : identityDocument!['identity_number_masked']
+                                    ?.toString())
                             ?.toString() ??
                         '',
                   ),
@@ -354,8 +367,7 @@ class _AdminUserDetailsPageState extends State<AdminUserDetailsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        device['device_label']?.toString() ??
-                            tr('PC', 'PC'),
+                        device['device_label']?.toString() ?? tr('PC', 'PC'),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 5),

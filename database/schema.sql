@@ -4,3 +4,4 @@
 \i migrations/002_identity_documents.sql
 \i migrations/003_admin_indexes.sql
 \i migrations/007_daily_pc_access.sql
+\i migrations/008_persistent_api.sql

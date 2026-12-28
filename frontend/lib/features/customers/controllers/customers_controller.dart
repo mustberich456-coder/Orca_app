@@ -13,7 +13,7 @@ class CustomersController extends ChangeNotifier {
 
   final List<User> _users = [];
   final Set<String> _busyUserIds = {};
-  final int _batchSize = 10;
+  final int _batchSize = 100;
   bool _loading = true;
   bool _moreLoading = false;
   bool _hasMore = true;
@@ -28,8 +28,7 @@ class CustomersController extends ChangeNotifier {
   List<User> get users => _users;
   Set<String> get busyUserIds => _busyUserIds;
 
-  String userIdOf(User user) =>
-      (user.id ?? user.userId ?? '').toString();
+  String userIdOf(User user) => (user.id ?? user.userId ?? '').toString();
 
   String roleOf(User user) =>
       (user.role ?? 'customer').toString().toLowerCase();
@@ -45,12 +44,15 @@ class CustomersController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await apiService.getAdminUsers(
-        limit: _batchSize,
-        offset: reset ? 0 : _users.length,
-      );
-      _users.addAll(result);
-      _hasMore = result.length >= _batchSize;
+      do {
+        final result = await apiService.getAdminUsers(
+          limit: _batchSize,
+          offset: _users.length,
+        );
+        _users.addAll(result);
+        _hasMore = result.length >= _batchSize;
+        if (!reset) break;
+      } while (_hasMore);
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -69,7 +71,8 @@ class CustomersController extends ChangeNotifier {
     final f = _filter.toLowerCase();
     return _users.where((user) {
       final combined = '${user.fullName ?? ''} ${user.phone ?? ''} '
-          '${user.email ?? ''} ${user.role ?? ''}'.toLowerCase();
+              '${user.email ?? ''} ${user.role ?? ''}'
+          .toLowerCase();
       return combined.contains(f);
     }).toList();
   }
@@ -95,10 +98,13 @@ class CustomersController extends ChangeNotifier {
           email: existing.email,
           role: role,
           avatarUrl: existing.avatarUrl,
+          identityType: existing.identityType,
+          identityNumberMasked: existing.identityNumberMasked,
         );
       }
     } catch (e) {
       _error = e.toString();
+      rethrow;
     } finally {
       _busyUserIds.remove(id);
       notifyListeners();
@@ -116,14 +122,10 @@ class CustomersController extends ChangeNotifier {
       _users.removeWhere((u) => userIdOf(u) == id);
     } catch (e) {
       _error = e.toString();
+      rethrow;
     } finally {
       _busyUserIds.remove(id);
       notifyListeners();
     }
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 }

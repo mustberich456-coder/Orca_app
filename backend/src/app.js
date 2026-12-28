@@ -1,33 +1,51 @@
 const http = require('node:http');
 const crypto = require('node:crypto');
+const { createPesapalService } = require('./services/pesapal_service');
+const { MemoryRepository } = require('./services/memory_repository');
 
 const store = {
   users: [
-    { id: 1, user_id: 'usr_admin', full_name: 'ORCA Admin', phone: '+255700000001', email: 'admin@orca.local', role: 'admin', password: 'admin123' },
     { id: 2, user_id: 'usr_customer', full_name: 'Demo Customer', phone: '+255700000002', email: 'customer@orca.local', role: 'customer', password: 'customer123' },
   ],
   devices: [], loans: [], payments: [], identity_documents: [], agent_payments: [],
   next: { user: 3, device: 1, loan: 1, payment: 1 },
 };
 
-const secret = () => process.env.JWT_SECRET || 'orca-development-secret';
-const publicUser = ({ password, ...user }) => user;
-const tokenFor = (user) => {
-  const payload = Buffer.from(JSON.stringify({ sub: user.user_id, role: user.role })).toString('base64url');
-  return `${payload}.${crypto.createHmac('sha256', secret()).update(payload).digest('base64url')}`;
+const tokenFor = (user, secret) => {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = Buffer.from(JSON.stringify({
+    sub: user.user_id,
+    iat: now,
+    exp: now + 12 * 60 * 60,
+  })).toString('base64url');
+  return `${payload}.${crypto.createHmac('sha256', secret).update(payload).digest('base64url')}`;
 };
 
-function authenticate(req, roles = []) {
+async function authenticate(req, repository, secret, roles = []) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/, '');
   const [payload, signature] = token.split('.');
-  const expected = crypto.createHmac('sha256', secret()).update(payload || '').digest('base64url');
-  if (!payload || signature !== expected) return { error: 'Authentication required', status: 401 };
+  if (!payload || !signature) {
+    return { error: 'Authentication required', status: 401 };
+  }
+  const expected = crypto.createHmac('sha256', secret).update(payload).digest();
+  const supplied = Buffer.from(signature, 'base64url');
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
+    return { error: 'Authentication required', status: 401 };
+  }
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString());
-    const user = store.users.find((item) => item.user_id === data.sub);
+    if (!Number.isInteger(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) {
+      return { error: 'Session expired', status: 401 };
+    }
+    const user = await repository.getUserByUserId(data.sub);
     if (!user || (roles.length && !roles.includes(user.role))) return { error: 'Forbidden', status: 403 };
     return { user };
-  } catch (_) { return { error: 'Invalid token', status: 401 }; }
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return { error: 'Invalid token', status: 401 };
+    }
+    throw error;
+  }
 }
 
 function send(res, status, body) {
@@ -47,11 +65,20 @@ function bodyOf(req) {
   });
 }
 
-const userById = (id) => store.users.find((item) => String(item.id) === String(id) || item.user_id === id);
-const idOf = (item, id) => String(item.id) === String(id) || item.device_id === id;
+function createApp({
+  pesapalService = createPesapalService(),
+  repository = new MemoryRepository(store),
+  jwtSecret = process.env.JWT_SECRET || 'orca-development-secret',
+} = {}) {
+  return http.createServer((req, res) => {
+    handleRequest(req, res, { pesapalService, repository, jwtSecret }).catch((error) => {
+      console.error('Request failed:', error.message);
+      if (!res.writableEnded) send(res, 500, { error: 'Internal server error' });
+    });
+  });
+}
 
-function createApp() {
-  return http.createServer(async (req, res) => {
+async function handleRequest(req, res, { pesapalService, repository, jwtSecret }) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
@@ -66,103 +93,195 @@ function createApp() {
     if (req.method === 'POST' && path === '/api/auth/register') {
       const { full_name, phone, email, password } = body;
       if (!full_name || !phone || !password) return send(res, 400, { error: 'full_name, phone and password are required' });
-      if (store.users.some((item) => item.phone === phone)) return send(res, 409, { error: 'Phone already registered' });
-      const user = { id: store.next.user++, user_id: `usr_${crypto.randomUUID()}`, full_name, phone, email: email || null, role: 'customer', password };
-      store.users.push(user);
-      return send(res, 201, { user: publicUser(user) });
+      try {
+        const user = await repository.createUser({ full_name, phone, email, password });
+        return send(res, 201, { user });
+      } catch (error) {
+        if (error.code === '23505') return send(res, 409, { error: 'Phone already registered' });
+        throw error;
+      }
     }
     if (req.method === 'POST' && path === '/api/auth/login') {
-      const user = store.users.find((item) => item.phone === body.phone && item.password === body.password);
+      if (!body.phone || !body.password) return send(res, 400, { error: 'phone and password are required' });
+      const user = await repository.login(body.phone, body.password);
       if (!user) return send(res, 401, { error: 'Invalid phone or password' });
-      return send(res, 200, { token: tokenFor(user), user: publicUser(user) });
+      return send(res, 200, { token: tokenFor(user, jwtSecret), user });
     }
 
-    const session = authenticate(req);
+    if (req.method === 'GET' && path === '/api/payments/pesapal/ipn') {
+      const trackingId = url.searchParams.get('OrderTrackingId');
+      const payment = trackingId ? await repository.getPaymentByTrackingId(trackingId) : null;
+      if (!trackingId || !payment) return send(res, 404, { error: 'Payment not found' });
+      try {
+        await repository.updatePaymentStatus(
+          payment,
+          await pesapalService.getOrderStatus(trackingId),
+        );
+        return send(res, 200, {
+          orderNotificationType: url.searchParams.get('OrderNotificationType'),
+          orderTrackingId: trackingId,
+          orderMerchantReference: url.searchParams.get('OrderMerchantReference'),
+          status: 200,
+        });
+      } catch (error) {
+        console.error('Pesapal IPN verification failed:', error.message);
+        return send(res, 502, { error: 'Unable to verify Pesapal notification' });
+      }
+    }
+
+    if (req.method === 'GET' && path === '/api/payments/pesapal/callback') {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.end('<!doctype html><title>ORCA payment</title><p>Payment status is being verified. Return to ORCA and refresh the payment status.</p>');
+    }
+
+    const session = await authenticate(req, repository, jwtSecret);
     if (path === '/api/devices' && req.method === 'GET') {
       if (session.error) return send(res, session.status, { error: session.error });
-      return send(res, 200, store.devices.filter((item) => item.customer_id === session.user.id));
+      return send(res, 200, await repository.getDevices(session.user.id));
     }
     if (path === '/api/loans' && req.method === 'GET') {
       if (session.error) return send(res, session.status, { error: session.error });
-      return send(res, 200, store.loans.filter((item) => item.customer_id === session.user.id));
+      return send(res, 200, await repository.getLoans(session.user.id));
     }
     if (path === '/api/payments/history' && req.method === 'GET') {
       if (session.error) return send(res, session.status, { error: session.error });
-      return send(res, 200, store.payments.filter((item) => item.customer_id === session.user.id));
+      return send(res, 200, await repository.getPayments(session.user.id));
     }
     if (path === '/api/payments/request' && req.method === 'POST') {
       if (session.error) return send(res, session.status, { error: session.error });
-      const loan = store.loans.find((item) => item.id === Number(body.loan_id) && item.customer_id === session.user.id);
+      const loan = await repository.getLoanForCustomer(Number(body.loan_id), session.user.id);
       const amount = Number(body.amount);
-      if (!loan || !Number.isFinite(amount) || amount <= 0) return send(res, 400, { error: 'Valid loan_id and amount are required' });
-      const payment = { id: store.next.payment++, payment_id: `pay_${crypto.randomUUID()}`, loan_id: loan.id, customer_id: session.user.id, amount, reference: `ORCA-${Date.now()}`, status: 'pending' };
-      store.payments.push(payment);
-      return send(res, 201, { reference: payment.reference, status: payment.status });
+      if (!loan || !Number.isFinite(amount) || amount <= 0 || amount > Number(loan.balance_amount)) {
+        return send(res, 400, { error: 'Valid loan_id and an amount within the outstanding balance are required' });
+      }
+      const reference = `ORCA-${crypto.randomUUID()}`;
+      let order;
+      try {
+        order = await pesapalService.createOrder({
+          reference,
+          amount,
+          description: `ORCA loan payment ${loan.id}`,
+          customer: session.user,
+        });
+      } catch (error) {
+        console.error('Pesapal order creation failed:', error.message);
+        return send(res, 502, { error: `Unable to start Pesapal payment: ${error.message}` });
+      }
+      const payment = await repository.createPayment({
+        loan_id: loan.id,
+        customer_id: session.user.id,
+        amount,
+        reference,
+        currency: order.currency || process.env.PESAPAL_CURRENCY || 'TZS',
+        order_tracking_id: order.trackingId,
+        redirect_url: order.redirectUrl,
+      });
+      return send(res, 201, {
+        reference: payment.reference,
+        status: payment.status,
+        redirect_url: payment.redirect_url,
+      });
+    }
+    if (req.method === 'GET' && parts[0] === 'api' && parts[1] === 'payments' && parts[3] === 'status') {
+      if (session.error) return send(res, session.status, { error: session.error });
+      const reference = decodeURIComponent(parts[2] || '');
+      const payment = await repository.getPaymentByReference(reference, session.user.id);
+      if (!payment) return send(res, 404, { error: 'Payment not found' });
+      try {
+        const updatedPayment = await repository.updatePaymentStatus(
+          payment,
+          await pesapalService.getOrderStatus(payment.order_tracking_id),
+        );
+        return send(res, 200, {
+          reference: updatedPayment.reference,
+          status: updatedPayment.status,
+          provider_status: updatedPayment.provider_status,
+          confirmation_code: updatedPayment.confirmation_code,
+        });
+      } catch (error) {
+        console.error('Pesapal status check failed:', error.message);
+        return send(res, 502, { error: `Unable to check Pesapal payment: ${error.message}` });
+      }
     }
 
     if (path === '/agent/v1/enroll' && req.method === 'POST') {
       if (!body.device_id) return send(res, 400, { error: 'device_id is required' });
-      const device = store.devices.find((item) => item.device_id === body.device_id);
+      const device = await repository.enrollDevice(body.device_id, body.public_key);
       if (!device) return send(res, 404, { error: 'Device not found' });
-      device.public_key = body.public_key || device.public_key || null;
       return send(res, 200, { enrolled: true, device_id: device.device_id });
     }
     if (path === '/agent/v1/state' && req.method === 'GET') {
-      const device = store.devices.find((item) => item.device_id === url.searchParams.get('device_id'));
+      const device = await repository.getDeviceState(url.searchParams.get('device_id'));
       return send(res, 200, { device: device || null, status: device?.status || 'unknown' });
     }
     if (path === '/agent/v1/payments' && req.method === 'POST') {
-      const payment = { id: crypto.randomUUID(), device_id: body.device_id, amount: Number(body.amount || 0), status: 'pending' };
-      store.agent_payments.push(payment);
+      if (!body.device_id || !Number.isFinite(Number(body.amount)) || Number(body.amount) < 0) {
+        return send(res, 400, { error: 'device_id and a valid non-negative amount are required' });
+      }
+      const payment = await repository.createAgentPayment(body.device_id, Number(body.amount));
       return send(res, 201, payment);
     }
     if (parts[0] === 'agent' && parts[1] === 'v1' && parts[2] === 'payments' && parts[3] && req.method === 'GET') {
-      const payment = store.agent_payments.find((item) => item.id === parts[3]);
+      const payment = await repository.getAgentPayment(parts[3]);
       return payment ? send(res, 200, payment) : send(res, 404, { error: 'Payment not found' });
     }
 
     if (path.startsWith('/api/admin/')) {
-      const admin = authenticate(req, ['admin', 'super_admin']);
+      const admin = await authenticate(req, repository, jwtSecret, ['admin', 'super_admin']);
       if (admin.error) return send(res, admin.status, { error: admin.error });
-      if (path === '/api/admin/summary' && req.method === 'GET') return send(res, 200, { users: store.users.length, customers: store.users.filter((u) => u.role === 'customer').length, devices: store.devices.length, active_loans: store.loans.filter((l) => l.status === 'active').length, payments: store.payments.length });
-      if (path === '/api/admin/users' && req.method === 'GET') {
-        const limit = Math.min(Number(url.searchParams.get('limit') || 10), 100);
-        const offset = Math.max(Number(url.searchParams.get('offset') || 0), 0);
-        return send(res, 200, { users: store.users.slice(offset, offset + limit).map(publicUser), total: store.users.length });
+      if (path === '/api/admin/summary' && req.method === 'GET') {
+        return send(res, 200, await repository.getAdminSummary());
       }
-      if (path === '/api/admin/devices' && req.method === 'GET') return send(res, 200, { devices: store.devices });
-      if (path === '/api/admin/payments' && req.method === 'GET') return send(res, 200, { payments: store.payments });
-      if (parts[2] === 'users' && parts[3] && parts[4] === 'identity' && req.method === 'GET') return send(res, 200, store.identity_documents.find((item) => String(item.user_id) === String(userById(parts[3])?.id)) || null);
+      if (path === '/api/admin/users' && req.method === 'GET') {
+        const rawLimit = Number(url.searchParams.get('limit') || 10);
+        const rawOffset = Number(url.searchParams.get('offset') || 0);
+        const limit = Math.min(Math.max(Number.isFinite(rawLimit) ? rawLimit : 10, 1), 100);
+        const offset = Math.max(Number.isFinite(rawOffset) ? rawOffset : 0, 0);
+        return send(res, 200, await repository.getAdminUsers(limit, offset));
+      }
+      if (path === '/api/admin/devices' && req.method === 'GET') {
+        return send(res, 200, { devices: await repository.getAdminDevices() });
+      }
+      if (path === '/api/admin/payments' && req.method === 'GET') {
+        return send(res, 200, { payments: await repository.getAdminPayments() });
+      }
+      if (parts[2] === 'users' && parts[3] && parts[4] === 'identity' && req.method === 'GET') {
+        const identity = await repository.getIdentity(parts[3], url.searchParams.get('reveal') === 'true');
+        return send(res, 200, identity);
+      }
       if (parts[2] === 'users' && parts[3] && req.method === 'PATCH') {
-        const user = userById(parts[3]);
-        if (!user) return send(res, 404, { error: 'User not found' });
         if (!['admin', 'customer'].includes(body.role)) return send(res, 400, { error: 'Invalid role' });
-        user.role = body.role;
-        return send(res, 200, { user: publicUser(user) });
+        if (String(admin.user.id) === parts[3] || admin.user.user_id === parts[3]) {
+          return send(res, 400, { error: 'You cannot change your own role' });
+        }
+        const user = await repository.setUserRole(parts[3], body.role);
+        return user
+          ? send(res, 200, { user })
+          : send(res, 404, { error: 'User not found' });
       }
       if (parts[2] === 'users' && parts[3] && req.method === 'DELETE') {
-        const index = store.users.findIndex((item) => String(item.id) === parts[3] || item.user_id === parts[3]);
-        if (index < 0) return send(res, 404, { error: 'User not found' });
-        store.users.splice(index, 1);
-        return send(res, 200, { deleted: true });
+        if (String(admin.user.id) === parts[3] || admin.user.user_id === parts[3]) {
+          return send(res, 400, { error: 'You cannot delete your own account' });
+        }
+        return await repository.deleteUser(parts[3])
+          ? send(res, 200, { deleted: true })
+          : send(res, 404, { error: 'User not found' });
       }
       if (path === '/api/admin/devices' && req.method === 'POST') {
-        const customer = store.users.find((item) => item.phone === body.phone);
-        if (!customer) return send(res, 404, { error: 'Customer not found' });
-        const device = { id: store.next.device++, device_id: `dev_${crypto.randomUUID()}`, public_code: `PC-${Date.now()}`, device_label: body.device_label, platform: body.platform, status: 'active', customer_id: customer.id, customer_phone: customer.phone };
-        const loan = { id: store.next.loan++, loan_id: `loan_${crypto.randomUUID()}`, customer_id: customer.id, device_id: device.id, principal_amount: Number(body.principal_amount || 0), deposit_amount: Number(body.deposit_amount || 0), installment_amount: Number(body.installment_amount || 0), balance_amount: Number(body.principal_amount || 0) - Number(body.deposit_amount || 0), status: 'active' };
-        store.devices.push(device); store.loans.push(loan);
-        return send(res, 201, { device, loan });
+        if (!body.phone) return send(res, 400, { error: 'Customer phone is required' });
+        const result = await repository.createDeviceAndLoan(body);
+        return result
+          ? send(res, 201, result)
+          : send(res, 404, { error: 'Customer not found' });
       }
       if (parts[2] === 'devices' && parts[3] && req.method === 'DELETE') {
-        const index = store.devices.findIndex((item) => idOf(item, parts[3]));
-        if (index < 0) return send(res, 404, { error: 'Device not found' });
-        store.devices.splice(index, 1);
-        return send(res, 200, { deleted: true });
+        return await repository.deleteDevice(parts[3])
+          ? send(res, 200, { deleted: true })
+          : send(res, 404, { error: 'Device not found' });
       }
     }
     return send(res, 404, { error: 'Not found' });
-  });
 }
 
 module.exports = { createApp, store };

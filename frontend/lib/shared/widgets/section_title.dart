@@ -3,7 +3,7 @@
 /// A section heading with optional subtitle.
 library orca_frontend.shared.widgets.section_title;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Section title with optional subtitle.
 class SectionTitle extends StatelessWidget {

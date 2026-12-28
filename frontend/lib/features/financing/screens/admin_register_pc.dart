@@ -1,9 +1,10 @@
 /// ORCA Financing - Admin Register PC Screen
 library orca_frontend.features.financing.screens.admin_register_pc;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/constants/app_constants.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
+import 'package:orca_frontend/core/localization/language_scope.dart';
 import 'package:orca_frontend/core/network/api_client.dart';
 import 'package:orca_frontend/core/utils/helpers.dart';
 import 'package:orca_frontend/features/financing/controllers/financing_controller.dart';
@@ -11,13 +12,15 @@ import 'package:orca_frontend/features/search/screens/admin_search_results.dart'
 import 'package:orca_frontend/shared/services/api_service.dart';
 import 'package:orca_frontend/shared/services/session_service.dart';
 import 'package:orca_frontend/shared/widgets/admin_search_bar.dart';
-import 'package:orca_frontend/shared/widgets/orca_card.dart';
+import 'package:orca_frontend/shared/widgets/admin_logout_button.dart';
 import 'package:orca_frontend/shared/widgets/primary_button.dart';
 import 'package:orca_frontend/shared/widgets/section_title.dart';
 
 /// Admin PC registration screen.
 class AdminRegisterPC extends StatefulWidget {
-  const AdminRegisterPC({super.key});
+  const AdminRegisterPC({super.key, this.onLogout});
+
+  final VoidCallback? onLogout;
 
   @override
   State<AdminRegisterPC> createState() => _AdminRegisterPCState();
@@ -166,15 +169,27 @@ class _AdminRegisterPCState extends State<AdminRegisterPC> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppLanguage(context);
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          AdminSearchBar(
-              onSearch: (q) => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => AdminSearchResults(query: q)))),
+          Row(
+            children: [
+              Expanded(
+                child: AdminSearchBar(
+                  onSearch: (q) => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AdminSearchResults(query: q),
+                    ),
+                  ),
+                ),
+              ),
+              if (widget.onLogout != null)
+                AdminLogoutButton(onPressed: widget.onLogout!),
+            ],
+          ),
           const SizedBox(height: 18),
           Row(
             children: [
@@ -220,7 +235,7 @@ class _AdminRegisterPCState extends State<AdminRegisterPC> {
             keyboardType: TextInputType.phone,
             decoration: InputDecoration(
               labelText: tr('Customer phone number', 'Customer phone number'),
-              prefixIcon: Icon(Icons.phone),
+              prefixIcon: const Icon(Icons.phone),
             ),
           ),
           const SizedBox(height: 14),
@@ -280,7 +295,7 @@ class _AdminRegisterPCState extends State<AdminRegisterPC> {
           const SizedBox(height: 22),
           Text(
             tr('DEVICE INFORMATION', 'DEVICE INFORMATION'),
-            style: TextStyle(
+            style: const TextStyle(
               color: orcaRed,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -292,7 +307,7 @@ class _AdminRegisterPCState extends State<AdminRegisterPC> {
             controller: deviceController,
             decoration: InputDecoration(
               labelText: tr('PC name / model', 'PC name / model'),
-              prefixIcon: Icon(Icons.laptop),
+              prefixIcon: const Icon(Icons.laptop),
             ),
           ),
           const SizedBox(height: 14),
@@ -301,12 +316,12 @@ class _AdminRegisterPCState extends State<AdminRegisterPC> {
             dropdownColor: const Color(0xFF191F27),
             decoration: InputDecoration(
               labelText: tr('Platform', 'Platform'),
-              prefixIcon: Icon(Icons.computer),
+              prefixIcon: const Icon(Icons.computer),
             ),
             items: [
-              DropdownMenuItem(value: 'windows', child: Text('Windows')),
-              DropdownMenuItem(value: 'linux', child: Text('Linux')),
-              DropdownMenuItem(value: 'android', child: Text('Android')),
+              const DropdownMenuItem(value: 'windows', child: Text('Windows')),
+              const DropdownMenuItem(value: 'linux', child: Text('Linux')),
+              const DropdownMenuItem(value: 'android', child: Text('Android')),
               DropdownMenuItem(
                 value: 'other',
                 child: Text(tr('Other', 'Other')),
@@ -319,7 +334,7 @@ class _AdminRegisterPCState extends State<AdminRegisterPC> {
           const SizedBox(height: 22),
           Text(
             tr('LOAN INFORMATION', 'LOAN INFORMATION'),
-            style: TextStyle(
+            style: const TextStyle(
               color: orcaRed,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -331,12 +346,12 @@ class _AdminRegisterPCState extends State<AdminRegisterPC> {
               principalController),
           amountField(tr('Deposit amount (TZS)', 'Deposit amount (TZS)'),
               depositController),
-          amountField(tr('Installment amount (TZS)', 'Installment amount (TZS)'),
+          amountField(
+              tr('Installment amount (TZS)', 'Installment amount (TZS)'),
               installmentController),
           const SizedBox(height: 10),
           PrimaryButton(
-            label:
-                tr('REGISTER PC & CREATE LOAN', 'REGISTER PC & CREATE LOAN'),
+            label: tr('REGISTER PC & CREATE LOAN', 'REGISTER PC & CREATE LOAN'),
             icon: Icons.add_circle_outline,
             loading: loading,
             onPressed: submit,

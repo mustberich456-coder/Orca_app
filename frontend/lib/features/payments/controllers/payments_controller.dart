@@ -55,58 +55,60 @@ class PaymentsController extends ChangeNotifier {
   }
 
   Future<void> loadActiveLoans() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
     try {
       final loans = await apiService.getLoans();
-      _activeLoans = loans
-          .where((l) => l.isActive)
-          .map((l) => l.toMap())
-          .toList();
+      _activeLoans =
+          loans.where((l) => l.isActive).map((l) => l.toMap()).toList();
       _selectedLoanId = _activeLoans.isNotEmpty
           ? int.tryParse(_activeLoans.first['id']?.toString() ?? '0')
           : null;
     } catch (e) {
       _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
-  Future<bool> submitPayment(String amountText) async {
+  Future<PaymentRequestResult?> submitPayment(String amountText) async {
     final amount = double.tryParse(amountText.trim());
 
     if (_selectedLoanId == null || amount == null || amount <= 0) {
       _error = 'Select a loan and enter a valid amount.';
       notifyListeners();
-      return false;
+      return null;
     }
 
     if (amount > selectedLoanBalance) {
       _error = 'Amount exceeds the loan balance.';
       notifyListeners();
-      return false;
+      return null;
     }
 
     _isSubmitting = true;
     _error = null;
     notifyListeners();
     try {
-      await apiService.requestPayment(_selectedLoanId!, amount);
+      final result = await apiService.requestPayment(_selectedLoanId!, amount);
       _error = null;
-      return true;
+      return result;
     } catch (e) {
       _error = e.toString();
-      return false;
+      return null;
     } finally {
       _isSubmitting = false;
       notifyListeners();
     }
   }
 
+  Future<PaymentStatusResult> refreshPaymentStatus(String reference) =>
+      apiService.getPaymentStatus(reference);
+
   void clearError() {
     _error = null;
     notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 }

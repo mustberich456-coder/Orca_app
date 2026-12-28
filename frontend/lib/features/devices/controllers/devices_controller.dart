@@ -48,8 +48,9 @@ class DevicesController extends ChangeNotifier {
     final f = _filter.toLowerCase();
     return _devices.where((device) {
       final combined = '${device.deviceLabel ?? ''} ${device.publicCode ?? ''} '
-          '${device.platform ?? ''} ${device.status ?? ''} '
-          '${device.customerPhone ?? ''}'.toLowerCase();
+              '${device.platform ?? ''} ${device.status ?? ''} '
+              '${device.customerPhone ?? ''}'
+          .toLowerCase();
       return combined.contains(f);
     }).toList();
   }
@@ -73,10 +74,5 @@ class DevicesController extends ChangeNotifier {
       _deletingDeviceIds.remove(id);
       notifyListeners();
     }
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 }

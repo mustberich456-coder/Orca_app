@@ -3,7 +3,7 @@
 /// Custom-paint scatter plot for admin dashboard metrics.
 library orca_frontend.shared.widgets.admin_overview_charts;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/constants/app_constants.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
 import 'package:orca_frontend/shared/widgets/orca_card.dart';
@@ -58,7 +58,7 @@ class AdminOverviewCharts extends StatelessWidget {
               'Ulinganisho wa takwimu kwa kipimo kikubwa zaidi',
               'Snapshot comparison relative to the largest metric',
             ),
-            style: const TextStyle(color: orcaMuted, fontSize: 12),
+            style: TextStyle(color: orcaMuted, fontSize: 12),
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -130,7 +130,7 @@ class _ScatterPlotPainter extends CustomPainter {
       final label = TextPainter(
         text: TextSpan(
           text: '${(ratio * 100).round()}',
-          style: const TextStyle(color: orcaMuted, fontSize: 9),
+          style: TextStyle(color: orcaMuted, fontSize: 9),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

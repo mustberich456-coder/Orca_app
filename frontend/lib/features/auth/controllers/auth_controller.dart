@@ -3,7 +3,6 @@ library orca_frontend.features.auth.controllers.auth_controller;
 
 import 'package:flutter/foundation.dart';
 import 'package:orca_frontend/features/auth/services/auth_repository.dart';
-import 'package:orca_frontend/shared/models/shared_models.dart';
 
 /// State of the authentication flow.
 class AuthController extends ChangeNotifier {

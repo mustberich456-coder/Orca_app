@@ -17,6 +17,8 @@ class User {
   final String? email;
   final String? role;
   final String? avatarUrl;
+  final String? identityType;
+  final String? identityNumberMasked;
 
   User({
     this.id,
@@ -27,6 +29,8 @@ class User {
     this.email,
     this.role,
     this.avatarUrl,
+    this.identityType,
+    this.identityNumberMasked,
   });
 
   factory User.fromMap(Map<String, dynamic> map) {
@@ -39,6 +43,8 @@ class User {
       email: map['email']?.toString(),
       role: map['role']?.toString(),
       avatarUrl: map['avatar_url']?.toString(),
+      identityType: map['identity_type']?.toString(),
+      identityNumberMasked: map['identity_number_masked']?.toString(),
     );
   }
 
@@ -52,6 +58,9 @@ class User {
       if (email != null) 'email': email,
       if (role != null) 'role': role,
       if (avatarUrl != null) 'avatar_url': avatarUrl,
+      if (identityType != null) 'identity_type': identityType,
+      if (identityNumberMasked != null)
+        'identity_number_masked': identityNumberMasked,
     };
   }
 
@@ -94,7 +103,8 @@ class Device {
       deviceLabel: map['device_label']?.toString(),
       platform: map['platform']?.toString(),
       status: map['status']?.toString(),
-      customerPhone: map['customer_phone']?.toString() ?? map['phone']?.toString(),
+      customerPhone:
+          map['customer_phone']?.toString() ?? map['phone']?.toString(),
       customerId: map['customer_id']?.toString(),
       userId: map['user_id']?.toString(),
     );
@@ -305,16 +315,40 @@ class PcRegistrationResult {
 class PaymentRequestResult {
   final String? reference;
   final String? status;
+  final String? redirectUrl;
 
   PaymentRequestResult({
     this.reference,
     this.status,
+    this.redirectUrl,
   });
 
   factory PaymentRequestResult.fromMap(Map<String, dynamic> map) {
     return PaymentRequestResult(
       reference: map['reference']?.toString(),
       status: map['status']?.toString(),
+      redirectUrl: map['redirect_url']?.toString(),
+    );
+  }
+}
+
+/// Latest verified status for a Pesapal payment.
+class PaymentStatusResult {
+  final String reference;
+  final String status;
+  final String? providerStatus;
+
+  const PaymentStatusResult({
+    required this.reference,
+    required this.status,
+    this.providerStatus,
+  });
+
+  factory PaymentStatusResult.fromMap(Map<String, dynamic> map) {
+    return PaymentStatusResult(
+      reference: map['reference']?.toString() ?? '',
+      status: map['status']?.toString() ?? 'unknown',
+      providerStatus: map['provider_status']?.toString(),
     );
   }
 }

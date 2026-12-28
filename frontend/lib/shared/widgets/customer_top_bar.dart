@@ -3,7 +3,7 @@
 /// Top bar for customer screens with language and theme buttons.
 library orca_frontend.shared.widgets.customer_top_bar;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/shared/widgets/language_menu_button.dart';
 import 'package:orca_frontend/shared/widgets/theme_mode_button.dart';
 
@@ -13,15 +13,15 @@ class CustomerTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
+    return const SafeArea(
       bottom: false,
       child: Align(
         alignment: Alignment.centerRight,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+          padding: EdgeInsets.fromLTRB(8, 4, 12, 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
-            children: const [
+            children: [
               LanguageMenuButton(),
               ThemeModeButton(),
             ],

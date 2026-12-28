@@ -3,8 +3,7 @@
 /// Pure helper functions used across data, domain, and presentation layers.
 library orca_frontend.core.utils.helpers;
 
-import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/constants/app_constants.dart';
 
 /// Converts a [value] to [Map<String, dynamic>]. Returns an empty map

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CustomerCard extends StatelessWidget {
   const CustomerCard({super.key, required this.name});
@@ -6,5 +6,6 @@ class CustomerCard extends StatelessWidget {
   final String name;
 
   @override
-  Widget build(BuildContext context) => Card(child: ListTile(title: Text(name)));
+  Widget build(BuildContext context) =>
+      Card(child: ListTile(title: Text(name)));
 }

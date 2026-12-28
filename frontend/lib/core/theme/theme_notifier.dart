@@ -5,7 +5,7 @@
 /// reactively rebuild when the theme changes.
 library orca_frontend.core.theme.theme_notifier;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Key under which the theme preference is stored.

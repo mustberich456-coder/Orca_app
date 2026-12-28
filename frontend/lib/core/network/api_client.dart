@@ -12,6 +12,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:orca_frontend/core/config/app_config.dart';
+import 'package:orca_frontend/core/storage/shared_prefs.dart';
 
 /// Result of an API request.
 class ApiResponse {
@@ -38,9 +39,9 @@ class ApiClient {
   final void Function() onUnauthorized;
 
   /// Builds request headers including the bearer token when present.
-  Map<String, String> get _headers => {
+  Map<String, String> _headers(String? authToken) => {
         'Content-Type': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
+        if (authToken != null) 'Authorization': 'Bearer $authToken',
       };
 
   /// Performs an HTTP request and returns a decoded [ApiResponse].
@@ -53,6 +54,8 @@ class ApiClient {
     Map<String, dynamic>? body,
   }) async {
     final uri = Uri.parse('$apiBase$path');
+    final authToken = token ?? StorageService.instance.getToken();
+    final headers = _headers(authToken);
 
     late http.Response response;
 
@@ -60,29 +63,29 @@ class ApiClient {
       case 'POST':
         response = await http.post(
           uri,
-          headers: _headers,
+          headers: headers,
           body: jsonEncode(body ?? {}),
         );
         break;
       case 'PATCH':
         response = await http.patch(
           uri,
-          headers: _headers,
+          headers: headers,
           body: jsonEncode(body ?? {}),
         );
         break;
       case 'PUT':
         response = await http.put(
           uri,
-          headers: _headers,
+          headers: headers,
           body: jsonEncode(body ?? {}),
         );
         break;
       case 'DELETE':
-        response = await http.delete(uri, headers: _headers);
+        response = await http.delete(uri, headers: headers);
         break;
       default:
-        response = await http.get(uri, headers: _headers);
+        response = await http.get(uri, headers: headers);
     }
 
     dynamic data;
@@ -92,9 +95,8 @@ class ApiClient {
       data = {'message': response.body};
     }
 
-    final map = data is Map
-        ? Map<String, dynamic>.from(data)
-        : <String, dynamic>{};
+    final map =
+        data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
 
     if (response.statusCode == 401) {
       onUnauthorized();

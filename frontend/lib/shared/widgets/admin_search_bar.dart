@@ -3,7 +3,7 @@
 /// Search bar used on admin screens to trigger a search results page.
 library orca_frontend.shared.widgets.admin_search_bar;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
 
 /// Admin search bar.

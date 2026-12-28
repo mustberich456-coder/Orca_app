@@ -3,7 +3,7 @@
 /// Popup menu to switch between Swahili and English.
 library orca_frontend.shared.widgets.language_menu_button;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/localization/language_notifier.dart';
 
 /// Language selection popup button.

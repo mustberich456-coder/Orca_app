@@ -1,12 +1,10 @@
 /// ORCA Financing - Shared Widget: PrimaryButton
-///
-/// A full-width primary button with loading state, using the brand red color.
 library orca_frontend.shared.widgets.primary_button;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orca_frontend/core/constants/app_constants.dart';
 
-/// Primary action button.
+/// Full-width gradient action button with loading state.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -24,43 +22,69 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 52,
+      height: 54,
       width: double.infinity,
-      child: ElevatedButton(
-        onPressed: loading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: orcaRed,
-          foregroundColor: orcaBlack,
-          disabledBackgroundColor: orcaRed.withValues(alpha: 0.4),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        child: loading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: orcaBlack,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: loading || onPressed == null
+              ? null
+              : const LinearGradient(
+                  colors: [orcaGradStart, orcaGradEnd],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
                 ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
+          color: loading || onPressed == null
+              ? orcaRed.withValues(alpha: 0.35)
+              : null,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: loading || onPressed == null
+              ? null
+              : [
+                  BoxShadow(
+                    color: orcaRed.withValues(alpha: 0.4),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
                   ),
                 ],
-              ),
+        ),
+        child: ElevatedButton(
+          onPressed: loading ? null : onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            disabledBackgroundColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          child: loading
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: Colors.white,
+                  ),
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 20),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

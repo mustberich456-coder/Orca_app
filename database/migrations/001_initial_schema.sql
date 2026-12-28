@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
     full_name VARCHAR(255) NOT NULL,
     username VARCHAR(255),
     phone VARCHAR(32) NOT NULL,
-    email VARCHAR(255),
+    email VARCHAR(255) UNIQUE NOT NULL,
     role VARCHAR(32) DEFAULT 'customer' CHECK (role IN ('customer', 'admin', 'super_admin')),
     avatar_url TEXT,
     password_hash TEXT NOT NULL,
